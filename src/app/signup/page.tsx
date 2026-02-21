@@ -42,7 +42,7 @@ import {
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -98,42 +98,26 @@ export default function OnboardingFlow() {
       toast({ 
         variant: "destructive", 
         title: "Mission Required", 
-        description: "Please select at least one domain badge to represent your core strengths." 
+        description: "Please select at least one domain badge." 
       });
       return;
     }
     if (step === 2) {
-      if (!fullName.trim() || fullName.length < 2) {
-        toast({ 
-          variant: "destructive", 
-          title: "Identity Required", 
-          description: "Please enter your full name (minimum 2 characters)." 
-        });
+      if (!fullName.trim()) {
+        toast({ variant: "destructive", title: "Name Required", description: "Please enter your full name." });
         return;
       }
       if (!email.trim() || !email.includes('@')) {
-        toast({ 
-          variant: "destructive", 
-          title: "Channel Required", 
-          description: "Please enter a valid student email address." 
-        });
+        toast({ variant: "destructive", title: "Invalid Email", description: "Please enter a valid student email." });
         return;
       }
-      if (!password || password.length < 6) {
-        toast({ 
-          variant: "destructive", 
-          title: "Security Required", 
-          description: "Your password must be at least 6 characters long." 
-        });
+      if (password.length < 6) {
+        toast({ variant: "destructive", title: "Weak Password", description: "Password must be at least 6 characters." });
         return;
       }
     }
     if (step === 3 && interests.length === 0) {
-      toast({ 
-        variant: "destructive", 
-        title: "Vision Required", 
-        description: "Select at least one category to customize your collaboration feed." 
-      });
+      toast({ variant: "destructive", title: "Interests Required", description: "Select at least one category." });
       return;
     }
     setStep(step + 1);
@@ -151,16 +135,13 @@ export default function OnboardingFlow() {
 
   const onFinalSubmit = async () => {
     if (isSubmitting) return;
-
     setIsSubmitting(true);
     const { auth, db } = initializeFirebase();
 
     try {
-      // 1. Create the user account
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // 2. Prepare the profile data (Matching exactly with input name)
       const profileData = {
         fullName: fullName.trim(),
         email: email.toLowerCase().trim(),
@@ -171,52 +152,35 @@ export default function OnboardingFlow() {
         rating: 5.0,
         isEducator: false,
         username: email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '_'),
-        bio: `New collaborator joining from ${university}. Ready to build!`,
+        bio: `New collaborator from ${university}.`,
         graduationYear: "2026"
       };
 
-      // 3. Save to Firestore (Non-blocking for faster redirection)
       const userRef = doc(db, 'users', user.uid);
-      setDoc(userRef, profileData)
-        .catch(async (error) => {
-          const permissionError = new FirestorePermissionError({
-            path: userRef.path,
-            operation: 'create',
-            requestResourceData: profileData,
-          });
-          errorEmitter.emit('permission-error', permissionError);
-        });
-
-      toast({
-        title: "Workspace Authorized!",
-        description: `Welcome, ${profileData.fullName}! Launching your dashboard...`,
+      setDoc(userRef, profileData).catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: userRef.path, operation: 'create', requestResourceData: profileData }));
       });
-      
-      // 4. Immediate redirection
+
+      // Send Welcome Notification
+      const notificationsRef = collection(db, 'users', user.uid, 'notifications');
+      addDoc(notificationsRef, {
+        title: "Welcome to CampusConnect! 🚀",
+        message: "Your profile is verified. Check the dashboard to find your first squad.",
+        type: 'success',
+        timestamp: serverTimestamp(),
+        read: false,
+        link: '/dashboard'
+      });
+
+      toast({ title: "Account Created!", description: "Launching your dashboard..." });
       router.push('/dashboard');
     } catch (error: any) {
-      console.error("Signup error:", error);
       setIsSubmitting(false);
+      let message = "Could not create account.";
+      if (error.code === 'auth/email-already-in-use') message = "This email is already registered. Please log in.";
+      else if (error.code === 'auth/operation-not-allowed') message = "Email sign-in is not enabled. Please check Firebase console.";
       
-      let message = "An error occurred during account creation. Please try again.";
-      let title = "Registration Alert";
-
-      if (error.code === 'auth/email-already-in-use') {
-        title = "Email Registered";
-        message = "This student email is already in the ecosystem. Please login instead.";
-      } else if (error.code === 'auth/operation-not-allowed') {
-        title = "Console Settings Required";
-        message = "Email/Password sign-in must be enabled in the Firebase Console under Authentication > Sign-in method.";
-      } else if (error.code === 'auth/weak-password') {
-        title = "Weak Password";
-        message = "The password is too weak. Please use at least 6 characters.";
-      }
-
-      toast({
-        variant: "destructive",
-        title: title,
-        description: message,
-      });
+      toast({ variant: "destructive", title: "Registration Alert", description: message });
     }
   };
 
@@ -312,21 +276,6 @@ export default function OnboardingFlow() {
                 />
               </div>
             </div>
-            <div className="p-8 bg-muted/20 rounded-[2rem] border-2 border-primary/5 space-y-6">
-              <div className="flex items-center gap-3 font-black text-xs uppercase tracking-widest text-primary">
-                <GraduationCap className="w-5 h-5" />
-                <span>Academic Verification</span>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs uppercase tracking-widest text-muted-foreground">University</Label>
-                <Input 
-                  placeholder="University Name" 
-                  value={university} 
-                  onChange={(e) => setUniversity(e.target.value)} 
-                  className="h-11 rounded-xl" 
-                />
-              </div>
-            </div>
           </div>
         );
       case 3:
@@ -376,14 +325,6 @@ export default function OnboardingFlow() {
               <h3 className="text-4xl font-bold font-headline">Genesis Complete</h3>
               <p className="text-muted-foreground text-lg">You've earned 100 Collab Points for joining the ecosystem.</p>
             </div>
-            <div className="flex gap-2 pt-4">
-              {[1, 2, 3, 4, 5].map(i => (
-                <Star 
-                  key={i} 
-                  className={cn("w-6 h-6", i <= 4 ? "text-yellow-500 fill-yellow-500" : "text-muted/30")} 
-                />
-              ))}
-            </div>
           </div>
         );
       default:
@@ -393,12 +334,6 @@ export default function OnboardingFlow() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 py-12 relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
-        <Star className="absolute top-[10%] left-[5%] w-12 h-12 text-primary/5 rotate-12" />
-        <Star className="absolute top-[80%] right-[10%] w-20 h-20 text-primary/5 -rotate-12" />
-        <div className="absolute top-[40%] right-[-5%] w-64 h-64 bg-primary/5 blur-[100px] rounded-full" />
-      </div>
-
       <div className="w-full max-w-6xl space-y-10 relative z-10">
         <div className="text-center space-y-6">
           <Link href="/" className="inline-flex items-center gap-3 mb-4 group">
@@ -409,12 +344,6 @@ export default function OnboardingFlow() {
           </Link>
           <div className="max-w-md mx-auto space-y-2">
             <Progress value={(step / 4) * 100} className="h-2.5 rounded-full bg-primary/10" />
-            <div className="flex justify-between text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground px-1">
-              <span>Origin</span>
-              <span>Identity</span>
-              <span>Vision</span>
-              <span>Launch</span>
-            </div>
           </div>
         </div>
 

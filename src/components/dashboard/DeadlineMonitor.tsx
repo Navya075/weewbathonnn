@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect } from 'react';
@@ -7,14 +6,12 @@ import { collection, addDoc, query, where, getDocs, serverTimestamp } from 'fire
 import { differenceInHours, parseISO } from 'date-fns';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
+import { toast } from '@/hooks/use-toast';
 
 interface DeadlineMonitorProps {
   projects: any[];
 }
 
-/**
- * Monitors project deadlines and creates notifications if they are near (within 48 hours).
- */
 export function DeadlineMonitor({ projects }: DeadlineMonitorProps) {
   const { user } = useUser();
 
@@ -37,7 +34,7 @@ export function DeadlineMonitor({ projects }: DeadlineMonitorProps) {
         
         const hoursLeft = differenceInHours(deadline, now);
 
-        // Alert if deadline is within 48 hours and in the future
+        // Alert if deadline is within 48 hours
         if (hoursLeft > 0 && hoursLeft <= 48) {
           const notificationsRef = collection(db, 'users', user.uid, 'notifications');
           const q = query(
@@ -48,30 +45,31 @@ export function DeadlineMonitor({ projects }: DeadlineMonitorProps) {
           
           try {
             const existing = await getDocs(q);
-            
-            // If no recent alert exists for this project, create one
             if (existing.empty) {
               const notificationData = {
-                title: "Deadline Approaching! ⏳",
-                message: `The mission "${project.title}" has a deadline in less than 48 hours. Sync with your squad!`,
+                title: "Deadline Critical! ⏳",
+                message: `The mission "${project.title}" concludes in less than 48 hours.`,
                 type: 'alert',
                 timestamp: serverTimestamp(),
                 read: false,
                 link: `/team/${project.id}`
               };
 
-              addDoc(notificationsRef, notificationData)
-                .catch(async (error) => {
-                  const permissionError = new FirestorePermissionError({
-                    path: notificationsRef.path,
-                    operation: 'create',
-                    requestResourceData: notificationData,
-                  } satisfies SecurityRuleContext);
-                  errorEmitter.emit('permission-error', permissionError);
+              addDoc(notificationsRef, notificationData).then(() => {
+                toast({
+                  title: "New Protocol Alert",
+                  description: `Check your notifications: Deadline near for ${project.title}`,
                 });
+              }).catch(async (error) => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                  path: notificationsRef.path,
+                  operation: 'create',
+                  requestResourceData: notificationData,
+                }));
+              });
             }
           } catch (e) {
-            // Handle query error silently in monitor
+            // Silently fail query
           }
         }
       }

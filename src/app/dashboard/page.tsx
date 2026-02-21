@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -43,7 +42,7 @@ const BASE_PROJECTS = [
     owner: 'Alex Rivers',
     members: 2,
     maxMembers: 4,
-    daysOffset: 1, // Near deadline
+    daysOffset: 1, 
     category: 'Technical',
     isVerified: true,
   },
@@ -74,20 +73,6 @@ const BASE_PROJECTS = [
     daysOffset: 7,
     category: 'Technical',
     isVerified: true,
-  },
-  {
-    id: 'p4',
-    title: 'Sustainability Hub Design',
-    status: 'Active',
-    timeLeft: '10 days left',
-    summary: 'Building a visual design system and branding for the campus sustainability initiative.',
-    tags: ['UI/UX', 'Figma', 'Branding'],
-    owner: 'Mike Johnson',
-    members: 1,
-    maxMembers: 2,
-    daysOffset: 10,
-    category: 'Non Technical',
-    isVerified: true,
   }
 ];
 
@@ -98,19 +83,9 @@ const BASE_SESSIONS = [
     instructor: 'Alex Rivers',
     topic: 'Version Control',
     description: 'Learn the essentials of branching, merging, and collaboration in a production environment.',
-    msOffset: 1800000, // 30 mins
+    msOffset: 1800000, 
     attendees: 12,
     meetLink: 'meet.google.com/abc-defg-hij'
-  },
-  {
-    id: 's2',
-    title: 'Intro to UI/UX with Figma',
-    instructor: 'Mike Johnson',
-    topic: 'Design',
-    description: 'A hands-on session on creating aesthetic prototypes for your campus projects.',
-    msOffset: -3600000, // 1 hour ago
-    attendees: 45,
-    meetLink: 'meet.google.com/xyz-uvwx-yz'
   }
 ];
 
@@ -124,26 +99,17 @@ export default function DashboardPage() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Prevent hydration mismatch by generating relative dates only on client mount
     const now = new Date();
-    
     setProjects(BASE_PROJECTS.map(p => ({
       ...p,
       dueDate: addDays(now, p.daysOffset).toISOString()
     })));
-
     setSessions(BASE_SESSIONS.map(s => ({
       ...s,
       scheduledAt: new Date(now.getTime() + s.msOffset).toISOString()
     })));
-
     setMounted(true);
   }, []);
-
-  const generateMeetId = () => {
-    const part = (len: number) => Math.random().toString(36).substring(2, 2 + len);
-    return `${part(3)}-${part(4)}-${part(3)}`;
-  };
 
   const handleJoinProject = (id: string) => {
     setJoinedIds(prev => [...prev, id]);
@@ -198,25 +164,11 @@ export default function DashboardPage() {
     setJoinedIds(prev => [...prev, project.id]);
   };
 
-  const handleCreateSession = (newSession: any) => {
-    const session = {
-      ...newSession,
-      id: `s${Date.now()}`,
-      instructor: 'You',
-      attendees: 0,
-      meetLink: `meet.google.com/${generateMeetId()}`
-    };
-    setSessions([session, ...sessions]);
-  };
-
   const userJoinedProjects = useMemo(() => {
     return projects.filter(p => joinedIds.includes(p.id));
   }, [projects, joinedIds]);
 
-  // Avoid mismatched initial render by showing a skeleton or loading state
-  if (!mounted) {
-    return <div className="min-h-screen bg-background pt-16" />;
-  }
+  if (!mounted) return <div className="min-h-screen bg-background pt-16" />;
 
   return (
     <div className="min-h-screen bg-background pt-16">
@@ -230,113 +182,50 @@ export default function DashboardPage() {
               {activeTab === 'Learn' ? 'Expertise Hub' : 'Collaboration Feed'}
             </h1>
             <p className="text-muted-foreground text-lg">
-              {activeTab === 'Learn' ? 'Learn from verified educators or share your own mastery.' : 'Discover projects across domains or build your own squad.'}
+              {activeTab === 'Learn' ? 'Learn from verified educators.' : 'Discover projects or build your squad.'}
             </p>
           </div>
-          {activeTab === 'Learn' ? (
-            <SessionCreationDialog onCreate={handleCreateSession} />
-          ) : (
-            <PostCreationDialog onCreate={handleCreateProject} />
-          )}
+          <PostCreationDialog onCreate={handleCreateProject} />
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-center gap-4 mb-6 w-full">
-          <div className="relative group flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input 
-              type="text"
-              placeholder={activeTab === 'Learn' ? "Search sessions, topics, or educators..." : "Search missions, skills, or collaborators..."}
-              className="pl-12 h-12 bg-white border-muted/30 rounded-full shadow-soft focus-visible:ring-primary/20 w-full text-base transition-all hover:border-primary/30"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-12 w-12 rounded-full border-muted/30 shadow-sm hover:border-primary transition-all bg-white">
-                  <Filter className="w-4 h-4 text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 mt-2">
-                <DropdownMenuLabel>Verification Protocol</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem 
-                  checked={filterVerified} 
-                  onCheckedChange={setFilterVerified} 
-                  className="gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-primary" /> Verified Missions Only
-                </DropdownMenuCheckboxItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+        <div className="relative mb-6">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input 
+            placeholder="Search missions..."
+            className="pl-12 h-12 rounded-full shadow-soft"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-4 mb-10 no-scrollbar">
+        <div className="flex gap-2 overflow-x-auto pb-4 mb-10 no-scrollbar">
           {TABS.map(tab => (
             <Button
               key={tab.id}
-              variant="ghost"
+              variant={activeTab === tab.id ? "default" : "ghost"}
               onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "rounded-full h-11 px-6 text-sm font-bold transition-all gap-2 shrink-0",
-                activeTab === tab.id 
-                  ? "bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary/90" 
-                  : "text-muted-foreground hover:bg-muted"
-              )}
+              className="rounded-full h-11 px-6 font-bold gap-2 shrink-0"
             >
               {tab.icon} {tab.label}
             </Button>
           ))}
-          {(filterVerified || searchQuery) && (
-            <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-9 gap-1.5 text-muted-foreground hover:text-primary ml-auto hidden sm:flex font-bold uppercase tracking-widest">
-              <RotateCcw className="w-3.5 h-3.5" /> Reset
-            </Button>
-          )}
         </div>
 
         <div className="grid grid-cols-1 gap-6">
           {activeTab === 'Learn' ? (
-             filteredSessions.length > 0 ? (
-               filteredSessions.map(session => (
-                 <LearnCard key={session.id} session={session} />
-               ))
-             ) : (
-               <EmptyState onReset={resetFilters} />
-             )
+             filteredSessions.map(session => <LearnCard key={session.id} session={session} />)
           ) : (
-            filteredProjects.length > 0 ? (
-              filteredProjects.map(project => (
-                <PostCard 
-                  key={project.id} 
-                  post={project} 
-                  isJoined={joinedIds.includes(project.id)}
-                  onJoin={() => handleJoinProject(project.id)}
-                />
-              ))
-            ) : (
-              <EmptyState onReset={resetFilters} />
-            )
+            filteredProjects.map(project => (
+              <PostCard 
+                key={project.id} 
+                post={project} 
+                isJoined={joinedIds.includes(project.id)}
+                onJoin={() => handleJoinProject(project.id)}
+              />
+            ))
           )}
         </div>
       </main>
-    </div>
-  );
-}
-
-function EmptyState({ onReset }: { onReset: () => void }) {
-  return (
-    <div className="text-center py-24 bg-muted/5 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center space-y-4">
-      <div className="p-5 bg-muted/10 rounded-full">
-        <Search className="w-10 h-10 text-muted-foreground/30" />
-      </div>
-      <div className="space-y-1">
-        <p className="text-lg font-bold">No missions found in this category</p>
-        <p className="text-muted-foreground">Try adjusting your search or switching filters.</p>
-        <Button variant="link" onClick={onReset} className="text-primary mt-2 font-bold uppercase tracking-widest">Clear All Filters</Button>
-      </div>
     </div>
   );
 }
