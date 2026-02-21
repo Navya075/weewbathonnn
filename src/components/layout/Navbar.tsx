@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { User, LogOut, Settings, Trophy, Bell, CircleAlert, Info, MessageCircle } from 'lucide-react';
+import { User, LogOut, Settings, Trophy, Bell, CircleAlert, Info, MessageCircle, Loader2 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import {
   DropdownMenu,
@@ -31,8 +31,10 @@ export function Navbar({ isDashboard = false }: NavbarProps) {
   const router = useRouter();
   const { user } = useUser();
   const [profileData, setProfileData] = useState<any>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     if (user) {
       const { db } = initializeFirebase();
       getDoc(doc(db, 'users', user.uid)).then((snap) => {
@@ -71,7 +73,7 @@ export function Navbar({ isDashboard = false }: NavbarProps) {
     const notifRef = doc(db, 'users', user.uid, 'notifications', notificationId);
     
     updateDoc(notifRef, { read: true })
-      .catch(async (error) => {
+      .catch(async () => {
         const permissionError = new FirestorePermissionError({
           path: notifRef.path,
           operation: 'update',
@@ -90,7 +92,7 @@ export function Navbar({ isDashboard = false }: NavbarProps) {
     }
   };
 
-  if (!isDashboard || !user) {
+  if (!isDashboard || !user || !mounted) {
     return (
       <nav className="fixed top-0 w-full z-50 glass border-b border-primary/20 h-16 flex items-center px-6 md:px-12 justify-between">
         <Link href="/" className="flex items-center gap-2">

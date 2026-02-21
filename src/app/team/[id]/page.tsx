@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -8,18 +9,17 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
-  Send, Plus, Paperclip, Smile, Mic, MicOff, Video, VideoOff, 
-  PhoneOff, ScreenShare, MoreVertical, Search, File, Download, 
+  Send, Plus, Paperclip, Smile, Mic, Video, 
+  Search, File, Download, 
   RefreshCw, Globe, CheckCircle2, Award, Star, Chrome, ExternalLink,
-  MessageSquare, UserPlus, LayoutGrid, Hand
+  MoreVertical
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
-import { MOCK_PROJECTS } from '@/app/dashboard/page';
-import { cn } from '@/lib/utils';
+import { MOCK_PROJECTS } from '@/lib/mock-data';
 
 const TEAM_MEMBERS = [
   { id: '1', name: 'John Doe', role: 'Team Lead / Frontend', skills: ['React', 'NextJS'], image: 'https://picsum.photos/seed/user/100/100' },
@@ -56,9 +56,6 @@ export default function TeamRoomPage() {
   }, [projectId]);
 
   const [activeTab, setActiveTab] = useState('chat');
-  const [isMuted, setIsMuted] = useState(false);
-  const [isVideoOff, setIsVideoOff] = useState(false);
-  const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [showRatingDialog, setShowRatingDialog] = useState(false);
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [meetLink, setMeetLink] = useState<string | null>(null);
@@ -103,23 +100,6 @@ export default function TeamRoomPage() {
       description: "Your feedback helps the community grow. You've earned 50 collaboration points!",
     });
   };
-
-  if (!project) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background p-6">
-        <Card className="max-w-md w-full border-none shadow-soft text-center p-8 space-y-4">
-          <div className="w-16 h-16 bg-muted/20 rounded-full flex items-center justify-center mx-auto">
-            <Search className="w-8 h-8 text-muted-foreground" />
-          </div>
-          <h2 className="text-2xl font-bold font-headline">Project Not Found</h2>
-          <p className="text-muted-foreground leading-relaxed">The project room you are looking for doesn't exist or you don't have access to it.</p>
-          <Button variant="outline" className="w-full rounded-xl" asChild>
-            <a href="/dashboard">Back to Feed</a>
-          </Button>
-        </Card>
-      </div>
-    );
-  }
 
   const renderContent = () => {
     switch(activeTab) {
@@ -212,19 +192,11 @@ export default function TeamRoomPage() {
                       Launch Google Meet <ExternalLink className="ml-3 w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                     </a>
                   </Button>
-                  <div className="flex items-center justify-center gap-8 pt-4">
-                    <button className="flex items-center gap-2 text-xs font-bold text-white/40 hover:text-white transition-colors uppercase tracking-widest">
-                      <Mic className="w-4 h-4" /> MIC SETTINGS
-                    </button>
-                    <button className="flex items-center gap-2 text-xs font-bold text-white/40 hover:text-white transition-colors uppercase tracking-widest">
-                      <Video className="w-4 h-4" /> CAM SETTINGS
-                    </button>
-                  </div>
                 </div>
               </Card>
 
               <div className="flex -space-x-4 items-center justify-center">
-                {TEAM_MEMBERS.map((member, i) => (
+                {TEAM_MEMBERS.map((member) => (
                   <Avatar key={member.id} className="w-12 h-12 border-4 border-[#1a1c1e] shadow-xl">
                     <AvatarImage src={member.image} />
                     <AvatarFallback>{member.name[0]}</AvatarFallback>

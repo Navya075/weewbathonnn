@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -24,7 +25,8 @@ import {
   MessageSquare,
   Quote,
   Verified,
-  BookOpen
+  BookOpen,
+  Loader2
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -49,15 +51,6 @@ const MOCK_FEEDBACK = [
     rating: 4,
     date: 'Sep 2024',
     avatar: 'https://picsum.photos/seed/alex/100/100'
-  },
-  {
-    id: 'f3',
-    reviewer: 'Mike Johnson',
-    role: 'Designer',
-    comment: 'Very patient with UI revisions. John has a great eye for detail and respects the design system. Looking forward to our next collaboration.',
-    rating: 5,
-    date: 'Aug 2024',
-    avatar: 'https://picsum.photos/seed/mike/100/100'
   }
 ];
 
@@ -65,6 +58,7 @@ export default function ProfilePage() {
   const { user, loading: authLoading } = useUser();
   const [userData, setUserData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
   
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -76,6 +70,7 @@ export default function ProfilePage() {
   const defaultBanner = PlaceHolderImages.find(img => img.id === 'default-banner')?.imageUrl;
 
   useEffect(() => {
+    setMounted(true);
     if (authLoading) return;
 
     const fetchProfile = async () => {
@@ -119,19 +114,9 @@ export default function ProfilePage() {
     }
   };
 
-  const handleRemoveImage = (type: 'avatar' | 'banner') => {
-    if (type === 'avatar') {
-      setProfileImage(null);
-      toast({ title: "Avatar Removed", description: "Your profile picture has been reset." });
-    } else {
-      setBannerImage(null);
-      toast({ title: "Banner Removed", description: "Your profile banner has been reset." });
-    }
-  };
-
-  if (isLoading || !userData) return (
+  if (!mounted || isLoading || !userData) return (
     <div className="min-h-screen bg-background flex items-center justify-center">
-      <div className="animate-pulse text-muted-foreground font-headline font-bold text-xl">Loading Profile...</div>
+      <Loader2 className="w-10 h-10 animate-spin text-primary" />
     </div>
   );
 
@@ -163,16 +148,6 @@ export default function ProfilePage() {
           >
             <ImageIcon className="w-4 h-4" /> Change Banner
           </Button>
-          {bannerImage && (
-            <Button 
-              variant="destructive" 
-              size="sm" 
-              className="rounded-full gap-2 font-bold shadow-lg h-10 px-4"
-              onClick={() => handleRemoveImage('banner')}
-            >
-              <X className="w-4 h-4" /> Remove
-            </Button>
-          )}
         </div>
 
         <div className="max-w-6xl mx-auto px-4 relative h-full">
@@ -186,26 +161,14 @@ export default function ProfilePage() {
               </Avatar>
               
               <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-opacity rounded-full cursor-pointer">
-                <div className="flex gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-white hover:bg-white/20 rounded-full w-12 h-12"
-                    onClick={() => avatarInputRef.current?.click()}
-                  >
-                    <Camera className="w-8 h-8" />
-                  </Button>
-                  {profileImage && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-white hover:bg-white/20 rounded-full w-12 h-12"
-                      onClick={() => handleRemoveImage('avatar')}
-                    >
-                      <X className="w-8 h-8" />
-                    </Button>
-                  )}
-                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-white hover:bg-white/20 rounded-full w-12 h-12"
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  <Camera className="w-8 h-8" />
+                </Button>
                 <input 
                   type="file" 
                   ref={avatarInputRef} 
@@ -221,13 +184,12 @@ export default function ProfilePage() {
 
       <main className="max-w-6xl mx-auto px-4 pt-36 pb-12">
         <div className="flex flex-col items-center space-y-16">
-          
           <div className="flex flex-col items-center text-center space-y-6 max-w-3xl w-full">
             <div className="space-y-4">
               <div className="flex items-center justify-center gap-2">
                 <h1 className="text-5xl md:text-7xl font-bold font-headline tracking-tight text-foreground">{userData.fullName}</h1>
                 {userData.isEducator && (
-                  <Verified className="w-10 h-10 text-primary animate-in zoom-in duration-700" title="Verified Educator" />
+                  <Verified className="w-10 h-10 text-primary" title="Verified Educator" />
                 )}
               </div>
               <div className="flex flex-wrap items-center justify-center gap-4">
@@ -249,25 +211,9 @@ export default function ProfilePage() {
               <button 
                 onClick={handleCopyLink}
                 className="ml-3 p-2 hover:bg-primary/10 rounded-xl transition-all text-muted-foreground hover:text-primary"
-                title="Copy profile link"
               >
                 {copied ? <Check className="w-5 h-5 text-green-500" /> : <Copy className="w-5 h-5" />}
               </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-6 text-sm text-muted-foreground font-bold uppercase tracking-widest">
-              <div className="flex items-center gap-2.5">
-                <MapPin className="w-5 h-5 text-primary" />
-                <span>{userData.university}</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Calendar className="w-5 h-5 text-primary" />
-                <span>Class of {userData.graduationYear || '2026'}</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Mail className="w-5 h-5 text-primary" />
-                <span>{userData.email}</span>
-              </div>
             </div>
 
             <div className="relative w-full">
@@ -276,52 +222,25 @@ export default function ProfilePage() {
                 "{userData.bio || 'Building the future of campus collaboration.'}"
               </p>
             </div>
-
-            <div className="flex flex-col items-center gap-10 pt-6">
-              <Button className="rounded-[2rem] h-16 px-16 text-xl font-black bg-primary text-white shadow-2xl shadow-primary/30 hover:shadow-primary/50 hover:-translate-y-1.5 transition-all" asChild>
-                <Link href="/settings">Update Profile Details</Link>
-              </Button>
-            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 w-full">
             <div className="lg:col-span-4 space-y-10">
-              <Card className="border-none shadow-soft overflow-hidden bg-white/70 backdrop-blur-sm rounded-[3rem] p-4" asChild>
-                <div>
-                  <CardHeader className="pb-6">
-                    <CardTitle className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-3">
-                      <Trophy className="w-5 h-5 text-yellow-500" /> Milestone Overview
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="flex items-center justify-between p-8 bg-white rounded-[2.5rem] border border-primary/5 shadow-sm hover:border-primary/40 hover:-translate-y-1 transition-all group">
-                      <div className="space-y-2">
-                        <div className="text-4xl font-black text-primary group-hover:scale-110 transition-transform origin-left">{userData.points || 0}</div>
-                        <div className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Collab Points</div>
-                      </div>
-                      <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-2 font-black rounded-2xl text-[10px] uppercase">TOP 5%</Badge>
+              <Card className="border-none shadow-soft overflow-hidden bg-white/70 backdrop-blur-sm rounded-[3rem] p-4">
+                <CardHeader className="pb-6">
+                  <CardTitle className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-3">
+                    <Trophy className="w-5 h-5 text-yellow-500" /> Milestone Overview
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="flex items-center justify-between p-8 bg-white rounded-[2.5rem] border border-primary/5 shadow-sm">
+                    <div className="space-y-2">
+                      <div className="text-4xl font-black text-primary">{userData.points || 0}</div>
+                      <div className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Collab Points</div>
                     </div>
-                  </CardContent>
-                </div>
-              </Card>
-
-              <Card className="border-none shadow-soft bg-white/70 backdrop-blur-sm rounded-[3rem] p-4" asChild>
-                <div>
-                  <CardHeader className="pb-6">
-                    <CardTitle className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-3">
-                      <Star className="w-5 h-5 text-primary" /> Vision & Interests
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-wrap gap-3">
-                      {userData.interests?.map((interest: string, i: number) => (
-                        <Badge key={i} variant="secondary" className="bg-white border-2 border-primary/5 text-xs py-3 px-6 rounded-2xl font-black shadow-sm hover:border-primary/20 hover:bg-primary/5 transition-all cursor-default">
-                          {interest}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </div>
+                    <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-2 font-black rounded-2xl text-[10px] uppercase">TOP 5%</Badge>
+                  </div>
+                </CardContent>
               </Card>
             </div>
 
@@ -333,19 +252,15 @@ export default function ProfilePage() {
                   </h2>
                 </div>
                 <div className="flex flex-wrap gap-5">
-                  {userData.skills?.length > 0 ? (
-                    userData.skills.map((skill: string, i: number) => (
-                      <Badge 
-                        key={i} 
-                        variant="outline" 
-                        className="px-10 py-5 text-lg rounded-[2rem] border-4 border-primary/5 text-foreground font-black hover:border-primary/30 hover:bg-primary/[0.04] transition-all cursor-default shadow-sm bg-white"
-                      >
-                        {skill}
-                      </Badge>
-                    ))
-                  ) : (
-                    <p className="text-lg text-muted-foreground italic font-medium">Add your domain badges from settings to stand out.</p>
-                  )}
+                  {userData.skills?.map((skill: string, i: number) => (
+                    <Badge 
+                      key={skill + i} 
+                      variant="outline" 
+                      className="px-10 py-5 text-lg rounded-[2rem] border-4 border-primary/5 text-foreground font-black bg-white"
+                    >
+                      {skill}
+                    </Badge>
+                  )) || <p className="text-muted-foreground">Add skills to your profile.</p>}
                 </div>
               </section>
 
@@ -357,7 +272,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="grid grid-cols-1 gap-8">
                   {MOCK_FEEDBACK.map((review) => (
-                    <Card key={review.id} className="border-none shadow-soft bg-white rounded-[3rem] overflow-hidden group hover:shadow-xl transition-all">
+                    <Card key={review.id} className="border-none shadow-soft bg-white rounded-[3rem] overflow-hidden">
                       <CardContent className="p-10 flex flex-col md:flex-row gap-8 items-start">
                         <div className="shrink-0 space-y-4 flex flex-col items-center text-center w-full md:w-auto">
                           <Avatar className="w-20 h-20 border-4 border-primary/5 shadow-md">
@@ -368,20 +283,12 @@ export default function ProfilePage() {
                             <h4 className="font-black text-sm">{review.reviewer}</h4>
                             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{review.role}</p>
                           </div>
-                          <div className="flex gap-1">
-                            {[...Array(5)].map((_, i) => (
-                              <Star key={i} className={`w-4 h-4 ${i < review.rating ? 'fill-yellow-500 text-yellow-500' : 'text-muted/30'}`} />
-                            ))}
-                          </div>
                         </div>
                         <div className="flex-1 space-y-4 relative">
                           <Quote className="absolute -top-4 -left-4 w-10 h-10 text-primary/5 -z-0" />
                           <p className="text-lg text-muted-foreground leading-relaxed italic relative z-10">
                             "{review.comment}"
                           </p>
-                          <div className="flex justify-end">
-                            <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">{review.date}</span>
-                          </div>
                         </div>
                       </CardContent>
                     </Card>
