@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -7,9 +8,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, X, ShieldAlert, Loader2, Sparkles } from 'lucide-react';
+import { Plus, X, ShieldAlert, Loader2, Sparkles, Calendar as CalendarIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
 
 interface PostCreationDialogProps {
   onCreate?: (project: any) => void;
@@ -23,13 +25,24 @@ export function PostCreationDialog({ onCreate }: PostCreationDialogProps) {
   const onFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    
+    // Standardizing dueDate to ISO for notification logic
+    const rawDate = formData.get('duration') as string;
+    let isoDate;
+    try {
+      isoDate = new Date(rawDate).toISOString();
+    } catch (e) {
+      isoDate = new Date().toISOString();
+    }
+
     const data = {
       title: formData.get('title') as string,
       type: formData.get('type') as string,
       summary: formData.get('summary') as string,
       description: formData.get('description') as string,
       teamSize: Number(formData.get('teamSize')),
-      duration: formData.get('duration') as string,
+      duration: format(new Date(isoDate), 'MMM dd'),
+      dueDate: isoDate,
       skills: skills
     };
 
@@ -40,7 +53,6 @@ export function PostCreationDialog({ onCreate }: PostCreationDialogProps) {
           ...data,
           tags: data.skills,
           maxMembers: data.teamSize,
-          dueDate: data.duration,
           status: 'Active',
           isVerified: false,
         });
@@ -134,7 +146,7 @@ export function PostCreationDialog({ onCreate }: PostCreationDialogProps) {
             </div>
             <div className="space-y-3">
               <Label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-2">Target Milestone</Label>
-              <Input name="duration" placeholder="e.g. Nov 30" required className="h-14 rounded-2xl bg-muted/20 border-transparent text-lg font-bold" />
+              <Input name="duration" type="date" required className="h-14 rounded-2xl bg-muted/20 border-transparent font-bold" />
             </div>
           </div>
 

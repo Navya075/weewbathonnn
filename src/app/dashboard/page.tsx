@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -7,6 +8,7 @@ import { PostCard } from '@/components/dashboard/PostCard';
 import { PostCreationDialog } from '@/components/dashboard/PostCreationDialog';
 import { LearnCard } from '@/components/learn/LearnCard';
 import { SessionCreationDialog } from '@/components/learn/SessionCreationDialog';
+import { DeadlineMonitor } from '@/components/dashboard/DeadlineMonitor';
 import { 
   LayoutGrid, 
   Code, 
@@ -28,7 +30,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
+import { addDays, format, isAfter } from 'date-fns';
 
+// Using ISO strings for reliable deadline monitoring
+const now = new Date();
 export const MOCK_PROJECTS = [
   {
     id: 'p1',
@@ -40,7 +45,7 @@ export const MOCK_PROJECTS = [
     owner: 'Alex Rivers',
     members: 2,
     maxMembers: 4,
-    dueDate: 'Nov 12',
+    dueDate: addDays(now, 1).toISOString(), // Tomorrow (Deadline Near!)
     category: 'Technical',
     isVerified: true,
   },
@@ -54,7 +59,7 @@ export const MOCK_PROJECTS = [
     owner: 'Sara Chen',
     members: 3,
     maxMembers: 5,
-    dueDate: 'Nov 20',
+    dueDate: addDays(now, 5).toISOString(),
     category: 'Non Technical',
     isVerified: false,
   },
@@ -68,7 +73,7 @@ export const MOCK_PROJECTS = [
     owner: 'You',
     members: 1,
     maxMembers: 3,
-    dueDate: 'Dec 05',
+    dueDate: addDays(now, 7).toISOString(),
     category: 'Technical',
     isVerified: true,
   },
@@ -82,7 +87,7 @@ export const MOCK_PROJECTS = [
     owner: 'Mike Johnson',
     members: 1,
     maxMembers: 2,
-    dueDate: 'Dec 15',
+    dueDate: addDays(now, 10).toISOString(),
     category: 'Non Technical',
     isVerified: true,
   }
@@ -115,7 +120,7 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState('All Feed');
   const [filterVerified, setFilterVerified] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [joinedIds, setJoinedIds] = useState<string[]>(['p3']);
+  const [joinedIds, setJoinedIds] = useState<string[]>(['p1', 'p3']); // joined p1 to test notifications
   const [projects, setProjects] = useState(MOCK_PROJECTS);
   const [sessions, setSessions] = useState(MOCK_SESSIONS);
 
@@ -188,9 +193,14 @@ export default function DashboardPage() {
     setSessions([session, ...sessions]);
   };
 
+  const userJoinedProjects = useMemo(() => {
+    return projects.filter(p => joinedIds.includes(p.id));
+  }, [projects, joinedIds]);
+
   return (
     <div className="min-h-screen bg-background pt-16">
       <Navbar isDashboard />
+      <DeadlineMonitor projects={userJoinedProjects} />
       
       <main className="max-w-6xl mx-auto px-4 py-12">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
