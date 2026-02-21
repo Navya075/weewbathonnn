@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { PostCard } from '@/components/dashboard/PostCard';
@@ -30,11 +30,9 @@ import {
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
-import { addDays, format, isAfter } from 'date-fns';
+import { addDays } from 'date-fns';
 
-// Using ISO strings for reliable deadline monitoring
-const now = new Date();
-export const MOCK_PROJECTS = [
+const BASE_PROJECTS = [
   {
     id: 'p1',
     title: 'Blockchain Campus Vote',
@@ -45,7 +43,7 @@ export const MOCK_PROJECTS = [
     owner: 'Alex Rivers',
     members: 2,
     maxMembers: 4,
-    dueDate: addDays(now, 1).toISOString(), // Tomorrow (Deadline Near!)
+    daysOffset: 1, // Near deadline
     category: 'Technical',
     isVerified: true,
   },
@@ -59,7 +57,7 @@ export const MOCK_PROJECTS = [
     owner: 'Sara Chen',
     members: 3,
     maxMembers: 5,
-    dueDate: addDays(now, 5).toISOString(),
+    daysOffset: 5,
     category: 'Non Technical',
     isVerified: false,
   },
@@ -73,7 +71,7 @@ export const MOCK_PROJECTS = [
     owner: 'You',
     members: 1,
     maxMembers: 3,
-    dueDate: addDays(now, 7).toISOString(),
+    daysOffset: 7,
     category: 'Technical',
     isVerified: true,
   },
@@ -87,20 +85,20 @@ export const MOCK_PROJECTS = [
     owner: 'Mike Johnson',
     members: 1,
     maxMembers: 2,
-    dueDate: addDays(now, 10).toISOString(),
+    daysOffset: 10,
     category: 'Non Technical',
     isVerified: true,
   }
 ];
 
-const MOCK_SESSIONS = [
+const BASE_SESSIONS = [
   {
     id: 's1',
     title: 'Mastering Git & GitHub',
     instructor: 'Alex Rivers',
     topic: 'Version Control',
     description: 'Learn the essentials of branching, merging, and collaboration in a production environment.',
-    scheduledAt: new Date(Date.now() + 1800000).toISOString(), // 30 mins from now
+    msOffset: 1800000, // 30 mins
     attendees: 12,
     meetLink: 'meet.google.com/abc-defg-hij'
   },
@@ -110,7 +108,7 @@ const MOCK_SESSIONS = [
     instructor: 'Mike Johnson',
     topic: 'Design',
     description: 'A hands-on session on creating aesthetic prototypes for your campus projects.',
-    scheduledAt: new Date(Date.now() - 3600000).toISOString(), // 1 hour ago (Live)
+    msOffset: -3600000, // 1 hour ago
     attendees: 45,
     meetLink: 'meet.google.com/xyz-uvwx-yz'
   }
@@ -120,9 +118,27 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState('All Feed');
   const [filterVerified, setFilterVerified] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [joinedIds, setJoinedIds] = useState<string[]>(['p1', 'p3']); // joined p1 to test notifications
-  const [projects, setProjects] = useState(MOCK_PROJECTS);
-  const [sessions, setSessions] = useState(MOCK_SESSIONS);
+  const [joinedIds, setJoinedIds] = useState<string[]>(['p1', 'p3']);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    // Prevent hydration mismatch by generating relative dates only on client mount
+    const now = new Date();
+    
+    setProjects(BASE_PROJECTS.map(p => ({
+      ...p,
+      dueDate: addDays(now, p.daysOffset).toISOString()
+    })));
+
+    setSessions(BASE_SESSIONS.map(s => ({
+      ...s,
+      scheduledAt: new Date(now.getTime() + s.msOffset).toISOString()
+    })));
+
+    setMounted(true);
+  }, []);
 
   const generateMeetId = () => {
     const part = (len: number) => Math.random().toString(36).substring(2, 2 + len);
@@ -196,6 +212,11 @@ export default function DashboardPage() {
   const userJoinedProjects = useMemo(() => {
     return projects.filter(p => joinedIds.includes(p.id));
   }, [projects, joinedIds]);
+
+  // Avoid mismatched initial render by showing a skeleton or loading state
+  if (!mounted) {
+    return <div className="min-h-screen bg-background pt-16" />;
+  }
 
   return (
     <div className="min-h-screen bg-background pt-16">

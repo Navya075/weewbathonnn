@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Users, Calendar, Clock, ArrowRight, CheckCircle2, User, Loader2, XCircle, Briefcase, ChevronRight } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { format, parseISO } from 'date-fns';
 import {
   Dialog,
   DialogContent,
@@ -123,6 +125,8 @@ export function PostCard({ post, isJoined = false, onJoin }: PostCardProps) {
     }
   };
 
+  const formattedDate = post.dueDate ? format(parseISO(post.dueDate), 'MMM dd') : 'Soon';
+
   return (
     <>
       <Card className="overflow-hidden border-none shadow-soft hover:shadow-lg transition-all duration-300 w-full bg-white/70 backdrop-blur-sm">
@@ -168,7 +172,7 @@ export function PostCard({ post, isJoined = false, onJoin }: PostCardProps) {
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-primary" />
-                  <span>Due {post.dueDate}</span>
+                  <span>Due {formattedDate}</span>
                 </div>
               </div>
             </div>
