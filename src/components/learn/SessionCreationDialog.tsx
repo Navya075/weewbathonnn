@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { BookOpen, GraduationCap, Loader2, Sparkles, Clock, Globe, ShieldAlert } from 'lucide-react';
+import { BookOpen, Loader2, ShieldAlert } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useUser, initializeFirebase } from '@/firebase';
 import { doc, getDoc } from 'firebase/firestore';

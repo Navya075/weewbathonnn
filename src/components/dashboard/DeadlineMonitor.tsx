@@ -1,10 +1,12 @@
 
-"use client";
+'use client';
 
 import { useEffect } from 'react';
 import { useUser, initializeFirebase } from '@/firebase';
 import { collection, addDoc, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
 import { differenceInHours, parseISO } from 'date-fns';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 interface DeadlineMonitorProps {
   projects: any[];
@@ -26,12 +28,17 @@ export function DeadlineMonitor({ projects }: DeadlineMonitorProps) {
       for (const project of projects) {
         if (!project.dueDate) continue;
 
-        const deadline = parseISO(project.dueDate);
+        let deadline;
+        try {
+          deadline = parseISO(project.dueDate);
+        } catch (e) {
+          continue;
+        }
+        
         const hoursLeft = differenceInHours(deadline, now);
 
         // Alert if deadline is within 48 hours and in the future
         if (hoursLeft > 0 && hoursLeft <= 48) {
-          // Check if we already sent a notification for this project's deadline
           const notificationsRef = collection(db, 'users', user.uid, 'notifications');
           const q = query(
             notificationsRef, 
@@ -39,18 +46,32 @@ export function DeadlineMonitor({ projects }: DeadlineMonitorProps) {
             where('type', '==', 'alert')
           );
           
-          const existing = await getDocs(q);
-          
-          // If no recent alert exists for this project, create one
-          if (existing.empty) {
-            addDoc(notificationsRef, {
-              title: "Deadline Approaching! ⏳",
-              message: `The mission "${project.title}" has a deadline in less than 48 hours. Sync with your squad!`,
-              type: 'alert',
-              timestamp: serverTimestamp(),
-              read: false,
-              link: `/team/${project.id}`
-            });
+          try {
+            const existing = await getDocs(q);
+            
+            // If no recent alert exists for this project, create one
+            if (existing.empty) {
+              const notificationData = {
+                title: "Deadline Approaching! ⏳",
+                message: `The mission "${project.title}" has a deadline in less than 48 hours. Sync with your squad!`,
+                type: 'alert',
+                timestamp: serverTimestamp(),
+                read: false,
+                link: `/team/${project.id}`
+              };
+
+              addDoc(notificationsRef, notificationData)
+                .catch(async (error) => {
+                  const permissionError = new FirestorePermissionError({
+                    path: notificationsRef.path,
+                    operation: 'create',
+                    requestResourceData: notificationData,
+                  } satisfies SecurityRuleContext);
+                  errorEmitter.emit('permission-error', permissionError);
+                });
+            }
+          } catch (e) {
+            // Handle query error silently in monitor
           }
         }
       }
@@ -59,5 +80,5 @@ export function DeadlineMonitor({ projects }: DeadlineMonitorProps) {
     checkDeadlines();
   }, [user, projects]);
 
-  return null; // Logic only component
+  return null;
 }

@@ -20,6 +20,8 @@ import { useUser, initializeFirebase, useCollection } from '@/firebase';
 import { doc, getDoc, collection, query, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface NavbarProps {
   isDashboard?: boolean;
@@ -30,7 +32,6 @@ export function Navbar({ isDashboard = false }: NavbarProps) {
   const { user } = useUser();
   const [profileData, setProfileData] = useState<any>(null);
 
-  // Fetch profile data
   useEffect(() => {
     if (user) {
       const { db } = initializeFirebase();
@@ -42,7 +43,6 @@ export function Navbar({ isDashboard = false }: NavbarProps) {
     }
   }, [user]);
 
-  // Real-time notifications
   const notificationsQuery = useMemo(() => {
     if (!user) return null;
     const { db } = initializeFirebase();
@@ -69,14 +69,23 @@ export function Navbar({ isDashboard = false }: NavbarProps) {
     if (!user) return;
     const { db } = initializeFirebase();
     const notifRef = doc(db, 'users', user.uid, 'notifications', notificationId);
-    updateDoc(notifRef, { read: true });
+    
+    updateDoc(notifRef, { read: true })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: notifRef.path,
+          operation: 'update',
+          requestResourceData: { read: true },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
   };
 
   const getNotifIcon = (type: string) => {
     switch(type) {
       case 'alert': return <CircleAlert className="w-4 h-4 text-destructive" />;
       case 'success': return <Trophy className="w-4 h-4 text-primary" />;
-      case 'message': return <MessageCircle className="w-4 h-4 text-tech" />;
+      case 'message': return <MessageCircle className="w-4 h-4 text-blue-500" />;
       default: return <Info className="w-4 h-4 text-muted-foreground" />;
     }
   };
@@ -117,7 +126,6 @@ export function Navbar({ isDashboard = false }: NavbarProps) {
           <span className="text-xs font-bold text-primary uppercase">{profileData?.points || 0} PTS</span>
         </div>
 
-        {/* Notifications Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-full hover:bg-muted">
